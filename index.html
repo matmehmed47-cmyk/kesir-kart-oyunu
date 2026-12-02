@@ -229,17 +229,15 @@ $('check').onclick=()=>{
     ['w','tn','td'].forEach(k=>document.querySelector(`.box[data-k="${k}"]`).classList.add(okT?'ok':'no'))}
   ['n','d'].forEach(k=>document.querySelector(`.box[data-k="${k}"]`).classList.add(okF?'ok':'no'));
   if(okF&&okT){
-    picked.forEach(i=>{cards[i].used=true;cards[i].el.classList.add('used')});
     $('mres').innerHTML=`${fr(S.A[0],S.A[1],'cA')}<span>${S.op}</span>${fr(S.B[0],S.B[1],'cB')}<span>=</span>${fr(n,d)}${rN>L?`<span>=</span><span class="whole">${a.w}</span>${fr(a.tn,a.td)}`:''}`;
     confetti();$('msg').classList.add('show');
   }else{$('answer').classList.remove('shake');void $('answer').offsetWidth;$('answer').classList.add('shake')}
 };
 $('next').onclick=()=>{
-  $('msg').classList.remove('show');S=null;picked=[];
+  $('msg').classList.remove('show');S=null;picked.forEach(i=>cards[i].el.classList.remove('open','second'));picked=[];
   $('plus').classList.remove('sel');$('minus').classList.remove('sel');
   ['rowA','rowB','rowR'].forEach(r=>$(r).classList.add('hidden'));$('answer').classList.add('hidden');
   draw();drawAns();refreshOps();
-  if(cards.every(c=>c.used)||cards.filter(c=>!c.used).length<2){$('expr').innerHTML='<div class="empty">Kartlar bitti! 🎂 <br><br><button class="fs" onclick="build();refreshOps()">Kartları yeniden karıştır</button></div>'}
 };
 function confetti(){const cols=['#f2a900','#12a594','#e5484d','#3d5afe','#ff8fab'];
   for(let i=0;i<70;i++){const c=document.createElement('div');c.className='conf';c.style.left=Math.random()*100+'vw';c.style.background=cols[i%5];c.style.animationDelay=Math.random()*.6+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),3200)}}
