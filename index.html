@@ -133,8 +133,8 @@ svg{width:100%;height:auto;display:block;overflow:visible}
   </div>
 </div>
 <script>
-// Paydalar 2,3,4,6,12 → hangi iki kart açılırsa açılsın ortak payda en fazla 12
-const SET=[[1,1],[1,2],[1,3],[2,3],[1,4],[3,4],[1,6],[5,6],[1,12],[5,12],[7,12],[11,12]];
+// Paydalar 2,3,4,6,8 → ortak payda 2-24 arası (6 ile 8 → 24)
+const SET=[[1,1],[1,2],[1,3],[2,3],[1,4],[3,4],[1,6],[5,6],[1,8],[3,8],[5,8],[7,8]];
 const gcd=(a,b)=>b?gcd(b,a%b):a, lcm=(a,b)=>a*b/gcd(a,b), $=id=>document.getElementById(id);
 const fr=(n,d,c='')=>d===1?`<span class="whole ${c}" style="font-weight:800">${n}</span>`:`<span class="fr ${c}"><span>${n}</span><span>${d}</span></span>`;
 let cards=[],picked=[],S=null;
@@ -242,11 +242,12 @@ function merge(){
     S.final=()=>{$('svgA').innerHTML=strip({K:1,N,segs:[{v0:0,v1:a-b,fill:'#ffd766'},{v0:a-b,v1:a,fill:'url(#hat)'}],al:true,ticks:[[a-b,'#e5484d']]});
       $('rowB').classList.add('done');$('labA').innerHTML='<span class="rlab">Kalan</span>'};
   }
+  const stg=Math.min(170,2200/Math.max(1,fly.length));
   fly.forEach((f,i)=>{const d=document.createElement('div');d.className='fly';d.style.background=f.col;
     Object.assign(d.style,{left:f.from.left+'px',top:f.from.top+'px',width:f.from.width+'px',height:f.from.height+'px'});
     document.body.appendChild(d);f.el=d;
-    setTimeout(()=>Object.assign(d.style,{left:f.to.left+'px',top:f.to.top+'px',width:f.to.width+'px',height:f.to.height+'px'}),120+i*170)});
-  const total=120+fly.length*170+900;
+    setTimeout(()=>Object.assign(d.style,{left:f.to.left+'px',top:f.to.top+'px',width:f.to.width+'px',height:f.to.height+'px'}),120+i*stg)});
+  const total=120+fly.length*stg+900;
   setTimeout(()=>{
     if(op==='−')fly.forEach(f=>f.el.classList.add('erase'));
     setTimeout(()=>{fly.forEach(f=>f.el.remove());S.final();S.merging=false;S.merged=true;
@@ -255,7 +256,11 @@ function merge(){
   },total);
 }
 $('mergeBtn').onclick=merge;
-document.querySelectorAll('.stp button').forEach(bt=>bt.onclick=()=>{if(!S||S.merging||S.merged)return;const k='N'+bt.dataset.r;S[k]=Math.max(1,Math.min(12,S[k]+(+bt.dataset.d)));draw()});
+document.querySelectorAll('.stp button').forEach(bt=>bt.onclick=()=>{if(!S||S.merging||S.merged)return;const k='N'+bt.dataset.r;S[k]=Math.max(1,Math.min(24,S[k]+(+bt.dataset.d)));draw()});
+// basılı tutunca hızlı artsın
+document.querySelectorAll('.stp button').forEach(bt=>{let t1,t2;const stop=()=>{clearTimeout(t1);clearInterval(t2)};
+  bt.addEventListener('pointerdown',()=>{stop();t1=setTimeout(()=>{t2=setInterval(()=>bt.onclick(),160)},450)});
+  ['pointerup','pointerleave','pointercancel'].forEach(e=>bt.addEventListener(e,stop))});
 // ---------- cevap ----------
 const ORDER=['n','d','w','tn','td'];
 $('keys').innerHTML=['1','2','3','4','5','6','7','8','9','0','⌫','→'].map(k=>`<button class="${k==='⌫'?'del':''}" data-k="${k}">${k}</button>`).join('');
