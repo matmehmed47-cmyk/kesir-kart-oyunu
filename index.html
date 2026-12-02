@@ -39,8 +39,8 @@ button{font-family:inherit;cursor:pointer;border:none}
 .ops button:disabled{opacity:.3;pointer-events:none}
 .ops button.sel{outline:.6vh solid var(--ink);outline-offset:.4vh}
 /* SAĞ: çalışma alanı */
-.right{background:var(--panel);border-radius:3vh;box-shadow:0 1vh 3vh rgba(29,43,79,.08);padding:3vh 2.4vw;display:flex;flex-direction:column;gap:2.4vh;position:relative}
-.expr{display:flex;align-items:center;justify-content:center;gap:1.2vw;font-size:7vh;font-weight:800;min-height:15vh}
+.right{background:var(--panel);border-radius:3vh;box-shadow:0 1vh 3vh rgba(29,43,79,.08);padding:2.4vh 2vw;display:flex;flex-direction:column;gap:1.6vh;position:relative}
+.expr{display:flex;align-items:center;justify-content:center;gap:1.2vw;font-size:6vh;font-weight:800;min-height:12vh}
 .expr .op{color:var(--soft);font-weight:700}
 .expr .q{color:var(--pri)}
 .empty{color:var(--soft);font-size:2.8vh;font-weight:600;text-align:center}
@@ -53,7 +53,16 @@ button{font-family:inherit;cursor:pointer;border:none}
 .eq{display:flex;justify-content:center;gap:3vw;font-size:3.4vh;font-weight:700;min-height:6vh;align-items:center}
 .eq .fr{font-size:3.4vh}
 /* şerit */
-.stripwrap{position:relative}
+.mrow{display:grid;grid-template-columns:10vw minmax(0,1fr) 13vw;align-items:center;gap:1.2vw}
+.mrow svg{width:100%;height:auto}
+.lab{display:flex;align-items:center;justify-content:center;gap:.6vw;font-size:4.6vh}
+.lab .ex{font-size:3vh;display:flex;align-items:center;gap:.4vw}
+.rlab{font-size:3vh;font-weight:800;color:var(--pri)}
+.stp{display:flex;align-items:center;justify-content:center;gap:.6vw}
+.stp button{width:6.4vh;height:6.4vh;border-radius:50%;font-size:3.6vh;font-weight:800;background:var(--bg);color:var(--ink);box-shadow:0 .4vh 0 var(--line)}
+.stp button:active{transform:translateY(.3vh);box-shadow:none}
+.stp .n{font-size:1.7vh;color:var(--soft);font-weight:700;text-align:center;min-width:5vw}
+.stp .n b{display:block;font-size:3.6vh;color:var(--ink);line-height:1}
 svg{width:100%;height:auto;display:block;overflow:visible}
 .ctrl{display:flex;align-items:center;justify-content:center;gap:2vw}
 .ctrl button{width:9vh;height:9vh;border-radius:50%;font-size:5vh;font-weight:800;background:var(--bg);color:var(--ink);box-shadow:0 .5vh 0 var(--line)}
@@ -67,7 +76,7 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .slot{display:flex;align-items:center;gap:1vw;font-size:4vh;font-weight:800}
 .fbox{display:flex;flex-direction:column;align-items:center;gap:.6vh}
 .fbox .bar{width:9vh;height:.6vh;background:var(--ink);border-radius:1vh}
-.box{width:8vh;height:8vh;border-radius:1.6vh;border:.4vh dashed #aab6d0;display:flex;align-items:center;justify-content:center;font-size:5vh;font-weight:800;background:#f7f9fd}
+.box{width:7vh;height:7vh;border-radius:1.6vh;border:.4vh dashed #aab6d0;display:flex;align-items:center;justify-content:center;font-size:5vh;font-weight:800;background:#f7f9fd}
 .box.sel{border:.5vh solid var(--pri);background:#eef1ff}
 .box.ok{border:.5vh solid var(--b);background:#e3f8f4}
 .box.no{border:.5vh solid var(--red);background:#fff0f0}
@@ -99,12 +108,10 @@ svg{width:100%;height:auto;display:block;overflow:visible}
   </div>
   <div class="right" id="right">
     <div class="expr" id="expr"><div class="empty">İki kart aç, sonra <b>Topla</b> ya da <b>Çıkart</b>'a bas.</div></div>
-    <div class="eq" id="eq"></div>
-    <div class="stripwrap"><svg id="svg" viewBox="0 0 1000 190"></svg></div>
-    <div class="ctrl" id="ctrl" style="visibility:hidden">
-      <button id="dn">−</button><div class="n"><b id="nv">1</b>eş parça</div><button id="up">+</button>
-    </div>
+    <div class="mrow hidden" id="rowA"><div class="lab" id="labA"></div><svg id="svgA" viewBox="0 0 1000 200"></svg><div class="stp"><button data-r="A" data-d="-1">−</button><div class="n"><b id="nA">1</b>parça</div><button data-r="A" data-d="1">+</button></div></div>
+    <div class="mrow hidden" id="rowB"><div class="lab" id="labB"></div><svg id="svgB" viewBox="0 0 1000 200"></svg><div class="stp"><button data-r="B" data-d="-1">−</button><div class="n"><b id="nB">1</b>parça</div><button data-r="B" data-d="1">+</button></div></div>
     <div class="status" id="status"></div>
+    <div class="mrow res hidden" id="rowR"><div class="lab"><span class="rlab">Sonuç</span></div><svg id="svgR" viewBox="0 0 1000 250"></svg><div></div></div>
     <div class="answer hidden" id="answer">
       <div>
         <div class="slot"><div class="fbox"><div class="box" data-k="n"></div><div class="bar"></div><div class="box" data-k="d"></div></div>
@@ -153,54 +160,54 @@ function start(op){
   if(op==='−'&&A[0]*B[1]<B[0]*A[1]){[A,B]=[B,A];cards[picked[0]].el.classList.add('second');cards[picked[1]].el.classList.remove('second')}
   const L=lcm(A[1],B[1]);
   const rN=op==='+'?A[0]*L/A[1]+B[0]*L/B[1]:A[0]*L/A[1]-B[0]*L/B[1];
-  S={A,B,op,L,rN,N:1,ans:{n:'',d:'',w:'',tn:'',td:''},sel:'n'};
+  S={A,B,op,L,rN,NA:1,NB:1,ans:{n:'',d:'',w:'',tn:'',td:''},sel:'n'};
   $('plus').classList.toggle('sel',op==='+');$('minus').classList.toggle('sel',op==='−');
   $('plus').disabled=$('minus').disabled=true;
   $('expr').innerHTML=`${fr(A[0],A[1],'cA')}<span class="op">${op==='+'?'+':'−'}</span>${fr(B[0],B[1],'cB')}<span class="op">=</span><span class="q">?</span>`;
-  $('ctrl').style.visibility='visible';$('tamwrap').style.display=rN>L?'flex':'none';
+  ['rowA','rowB'].forEach(r=>$(r).classList.remove('hidden'));$('tamwrap').style.display=rN>L?'flex':'none';
   draw();drawAns();
 }
 // ---------- şerit modeli ----------
-function draw(){
-  const s=$('svg');if(!S){s.innerHTML='';$('eq').innerHTML='';$('status').textContent='';return}
-  const {A,B,op,N}=S, a=A[0]/A[1], b=B[0]/B[1];
-  const ext=op==='+'?a+b:a, K=ext>1?2:1;           // kaç bütün gerekir
-  const X0=10, Wt=980, gap=K===2?24:0, Ww=(Wt-gap*(K-1))/K, Y=40, Hs=110;
-  const aligned=(N%A[1]===0)&&(N%B[1]===0);
-  const x=v=>{const w=Math.min(Math.floor(v+1e-9),K-1);return X0+w*(Ww+gap)+(v-w)*Ww};
-  let g='<defs><pattern id="hat" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#ffd3d4"/><line x1="0" y1="0" x2="0" y2="14" stroke="#e5484d" stroke-width="6"/></pattern></defs>';
-  for(let w=0;w<K;w++){const x0=X0+w*(Ww+gap);g+=`<rect x="${x0}" y="${Y}" width="${Ww}" height="${Hs}" rx="10" fill="#fff"/>`}
-  // renk bantları (gerçek uzunluk)
-  const band=(v0,v1,fill,op_)=>{let out='';let v=v0;while(v<v1-1e-9){const w=Math.floor(v+1e-9);const e=Math.min(v1,w+1);const xs=X0+w*(Ww+gap);out+=`<rect x="${xs+(v-w)*Ww}" y="${Y}" width="${(e-v)*Ww}" height="${Hs}" fill="${fill}" opacity="${op_}"/>`;v=e}return out};
-  const o=aligned?1:.75;
-  if(op==='+'){g+=band(0,a,'#ffd766',o)+band(a,a+b,'#8be3d5',o)}
-  else{g+=band(0,a-b,'#ffd766',o)+band(a-b,a,'url(#hat)',1)}
-  // eş parça çizgileri
+const HAT='<defs><pattern id="hat" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#ffd3d4"/><line x1="0" y1="0" x2="0" y2="14" stroke="#e5484d" stroke-width="6"/></pattern></defs>';
+// segs: [{v0,v1,fill}] (bütün cinsinden), N: her bütündeki eş parça, al: çizgiler oturdu mu
+function strip({K,N,segs,al,ticks=[],Y=12,Hs=176,tam=false,names=false}){
+  const X0=8,Wt=984,gap=K===2?22:0,Ww=(Wt-gap*(K-1))/K;
+  let g=HAT;
+  for(let w=0;w<K;w++)g+=`<rect x="${X0+w*(Ww+gap)}" y="${Y}" width="${Ww}" height="${Hs}" rx="9" fill="#fff"/>`;
+  segs.forEach(({v0,v1,fill})=>{let v=v0;while(v<v1-1e-9){const w=Math.floor(v+1e-9),e=Math.min(v1,w+1),xs=X0+w*(Ww+gap);
+    g+=`<rect x="${xs+(v-w)*Ww}" y="${Y}" width="${(e-v)*Ww}" height="${Hs}" fill="${fill}" opacity="${al||fill.startsWith('url')?1:.7}"/>`;v=e}});
   for(let w=0;w<K;w++){const x0=X0+w*(Ww+gap);
-    for(let j=1;j<N;j++){const xx=x0+j*Ww/N;g+=`<line x1="${xx}" y1="${Y}" x2="${xx}" y2="${Y+Hs}" stroke="#1d2b4f" stroke-width="${aligned?3:2.4}" ${aligned?'':'stroke-dasharray="7 6"'}/>`}
-    g+=`<rect x="${x0}" y="${Y}" width="${Ww}" height="${Hs}" rx="10" fill="none" stroke="#1d2b4f" stroke-width="5"/>`;
-    g+=`<text x="${x0+Ww/2}" y="${Y+Hs+34}" text-anchor="middle" font-size="24" font-weight="700" fill="#6b7896">${K===2?(w===0?'1. bütün':'2. bütün'):'1 bütün'}</text>`;
-  }
-  // kesir sınırları (üst işaret)
-  const tx=v=>{const w=Math.min(Math.ceil(v-1e-9)-1,K-1);const ww=Math.max(w,0);return X0+ww*(Ww+gap)+(v-ww)*Ww};
-  const tick=(v,col)=>`<line x1="${tx(v)}" y1="${Y-14}" x2="${tx(v)}" y2="${Y+Hs+6}" stroke="${col}" stroke-width="5"/>`;
-  if(op==='+'){g+=tick(a,'#b07800')+tick(a+b,'#0b7d70')}else{g+=tick(a-b,'#e5484d')+tick(a,'#b07800')}
-  if(K===2&&((op==='+'?a+b:a)>1))g+=`<text x="${X0+Ww/2}" y="${Y-12}" text-anchor="middle" font-size="26" font-weight="800" fill="#12a594">1 tam ✓</text>`;
-  s.innerHTML=g;
-  $('nv').textContent=N;
-  if(aligned){
-    $('status').className='status ok';
-    $('status').textContent='Çizgiler renklerin sınırına oturdu: parçalar eş!';
-    $('eq').innerHTML=`${fr(A[0],A[1],'cA')}<span>=</span>${fr(A[0]*N/A[1],N,'cA')}<span style="width:2vw"></span>${fr(B[0],B[1],'cB')}<span>=</span>${fr(B[0]*N/B[1],N,'cB')}`;
-    $('answer').classList.remove('hidden');
-  }else{
-    $('status').className='status';
-    $('status').textContent=N===1?'Şeridi kaç eş parçaya bölmeliyiz? + ile böl.':'Çizgiler renklerin sınırına oturmadı. Bölmeye devam!';
-    $('eq').innerHTML='';$('answer').classList.add('hidden');
+    for(let j=1;j<N;j++){const xx=x0+j*Ww/N;g+=`<line x1="${xx}" y1="${Y}" x2="${xx}" y2="${Y+Hs}" stroke="#1d2b4f" stroke-width="${al?3:2.4}" ${al?'':'stroke-dasharray="7 6"'}/>`}
+    g+=`<rect x="${x0}" y="${Y}" width="${Ww}" height="${Hs}" rx="9" fill="none" stroke="#1d2b4f" stroke-width="5"/>`;
+    if(names)g+=`<text x="${x0+Ww/2}" y="${Y+Hs+34}" text-anchor="middle" font-size="30" font-weight="700" fill="#6b7896">${w===0?'1. bütün':'2. bütün'}</text>`;}
+  const tx=v=>{const ww=Math.max(Math.min(Math.ceil(v-1e-9)-1,K-1),0);return X0+ww*(Ww+gap)+(v-ww)*Ww};
+  ticks.forEach(([v,col])=>{if(v>1e-9&&v<K-1e-9||K===1&&v<1-1e-9)g+=`<line x1="${tx(v)}" y1="${Y-8}" x2="${tx(v)}" y2="${Y+Hs+8}" stroke="${col}" stroke-width="5"/>`});
+  if(tam)g+=`<text x="${X0+Ww/2}" y="${Y-6}" text-anchor="middle" font-size="32" font-weight="800" fill="#12a594">1 tam ✓</text>`;
+  return g;
+}
+function draw(){
+  if(!S){['svgA','svgB','svgR'].forEach(i=>$(i).innerHTML='');$('status').textContent='';return}
+  const {A,B,op,NA,NB}=S, a=A[0]/A[1], b=B[0]/B[1];
+  const alA=NA%A[1]===0, alB=NB%B[1]===0;
+  $('svgA').innerHTML=strip({K:1,N:NA,segs:[{v0:0,v1:a,fill:'#ffd766'}],al:alA,ticks:[[a,'#b07800']]});
+  $('svgB').innerHTML=strip({K:1,N:NB,segs:[{v0:0,v1:b,fill:'#8be3d5'}],al:alB,ticks:[[b,'#0b7d70']]});
+  $('nA').textContent=NA;$('nB').textContent=NB;
+  const lab=(F,N,al,c)=>fr(F[0],F[1],c)+(al&&N!==F[1]?`<span class="ex ${c}">= ${fr(F[0]*N/F[1],N,c)}</span>`:'');
+  $('labA').innerHTML=lab(A,NA,alA,'cA');$('labB').innerHTML=lab(B,NB,alB,'cB');
+  const st=$('status');st.className='status';
+  const ready=alA&&alB&&NA===NB;
+  if(!alA||!alB)st.textContent=(NA===1&&NB===1)?'Her kesri kendi şeridinde modelle: + ile eş parçalara böl.':'Çizgiler rengin sınırına otursun: bölmeye devam!';
+  else if(NA!==NB)st.textContent='İki şerit aynı sayıda eş parçaya bölünmeli. Genişlet!';
+  else{st.className='status ok';st.textContent='Parçalar eş! Şimdi birleştirelim:'}
+  $('rowR').classList.toggle('hidden',!ready);$('answer').classList.toggle('hidden',!ready);
+  if(ready){
+    const ext=op==='+'?a+b:a,K=ext>1+1e-9?2:1;
+    const segs=op==='+'?[{v0:0,v1:a,fill:'#ffd766'},{v0:a,v1:a+b,fill:'#8be3d5'}]:[{v0:0,v1:a-b,fill:'#ffd766'},{v0:a-b,v1:a,fill:'url(#hat)'}];
+    const ticks=op==='+'?[[a,'#b07800'],[a+b,'#0b7d70']]:[[a-b,'#e5484d'],[a,'#b07800']];
+    $('svgR').innerHTML=strip({K,N:NA,segs,al:true,ticks,Y:40,Hs:170,tam:K===2,names:K===2});
   }
 }
-$('up').onclick=()=>{if(S&&S.N<12){S.N++;draw()}};
-$('dn').onclick=()=>{if(S&&S.N>1){S.N--;draw()}};
+document.querySelectorAll('.stp button').forEach(bt=>bt.onclick=()=>{if(!S)return;const k='N'+bt.dataset.r;S[k]=Math.max(1,Math.min(12,S[k]+(+bt.dataset.d)));draw()});
 // ---------- cevap ----------
 const ORDER=['n','d','w','tn','td'];
 $('keys').innerHTML=['1','2','3','4','5','6','7','8','9','0','⌫','→'].map(k=>`<button class="${k==='⌫'?'del':''}" data-k="${k}">${k}</button>`).join('');
@@ -230,7 +237,7 @@ $('check').onclick=()=>{
 $('next').onclick=()=>{
   $('msg').classList.remove('show');S=null;picked=[];
   $('plus').classList.remove('sel');$('minus').classList.remove('sel');
-  $('ctrl').style.visibility='hidden';$('answer').classList.add('hidden');
+  ['rowA','rowB','rowR'].forEach(r=>$(r).classList.add('hidden'));$('answer').classList.add('hidden');
   draw();drawAns();refreshOps();
   if(cards.every(c=>c.used)||cards.filter(c=>!c.used).length<2){$('expr').innerHTML='<div class="empty">Kartlar bitti! 🎂 <br><br><button class="fs" onclick="build();refreshOps()">Kartları yeniden karıştır</button></div>'}
 };
