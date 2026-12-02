@@ -3,326 +3,241 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>Kesir Pastanesi · Kartı Aç, Modelle, Bul!</title>
+<title>Kesir Kartları · Toplama ve Çıkarma</title>
 <style>
 :root{
-  --ink:#3b2314; --bg:#f6efe4; --cream:#fff7ea; --gold:#e0a106; --goldt:#8a5a00; --filla:#ffd877;
-  --turk:#0d9488; --fillt:#9fe6d8; --red:#e8473a; --res:#f4a6b8; --resd:#d6336c; --choc:#7a4a2a; --mor:#5b3fb5;
+  --bg:#eef2f8; --panel:#ffffff; --ink:#1d2b4f; --soft:#6b7896; --line:#d5dceb;
+  --a:#f2a900; --aL:#ffd766; --b:#12a594; --bL:#8be3d5; --red:#e5484d; --redL:#ffd3d4; --pri:#3d5afe;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
 html,body{margin:0;height:100%;background:var(--bg);font-family:"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;color:var(--ink);overflow:hidden}
 button{font-family:inherit;cursor:pointer;border:none}
-/* üst şerit */
-.top{height:9vh;background:var(--ink);display:flex;align-items:center;justify-content:space-between;padding:0 2.2vw;position:relative}
-.top::after{content:"";position:absolute;left:0;right:0;bottom:-1.2vh;height:1.2vh;
-  background:repeating-linear-gradient(90deg,#f4a6b8 0 3vw,#fff 3vw 6vw)}
-.brand{color:var(--gold);font-weight:800;font-size:2.4vh;letter-spacing:.08em}
-.brand small{display:block;color:#f3e6d8;font-weight:500;font-size:1.7vh;letter-spacing:0}
-.teams{display:flex;gap:1vw}
-.team{background:#5a3a26;color:#f3e6d8;border-radius:3vh;padding:.8vh 1.6vw;font-size:2.2vh;font-weight:700;display:flex;gap:.8vw;align-items:center;border:.35vh solid transparent}
-.team b{background:#fff;color:var(--ink);border-radius:2vh;padding:.2vh 1vw;min-width:4vh;text-align:center}
-.team.on{border-color:var(--gold);background:#7a4a2a}
-.team.on::before{content:"▶";color:var(--gold);font-size:1.6vh}
-.tools{display:flex;gap:.6vw}
-.tools button{background:#5a3a26;color:#f3e6d8;border-radius:1.2vh;padding:.9vh 1vw;font-size:1.8vh}
-/* ekranlar */
-.screen{position:absolute;top:10.2vh;left:0;right:0;bottom:0;display:none}
-.screen.show{display:block}
-/* KART TAHTASI */
-#board .title{text-align:center;font-size:3.6vh;font-weight:800;margin:2.4vh 0 .6vh}
-#board .sub{text-align:center;font-size:2.2vh;color:#6b5646;margin-bottom:1.6vh}
-.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:2vh 1.6vw;width:84vw;margin:0 auto}
-.card{aspect-ratio:3/3.6;perspective:120vh;position:relative}
-.card .in{position:absolute;inset:0;transition:transform .6s;transform-style:preserve-3d}
+.app{display:grid;grid-template-columns:36vw minmax(0,1fr);gap:2vw;height:100vh;padding:2.4vh 2vw}
+/* SOL: kartlar */
+.left{display:flex;flex-direction:column;gap:2vh}
+.head{display:flex;align-items:center;justify-content:space-between}
+.head h1{margin:0;font-size:3.4vh;font-weight:800;letter-spacing:.01em}
+.head h1 span{color:var(--pri)}
+.fs{background:var(--panel);color:var(--soft);border-radius:1.4vh;padding:1vh 1.2vw;font-size:1.8vh;box-shadow:0 .3vh .8vh rgba(29,43,79,.08)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.6vh 1vw;flex:1}
+.card{perspective:100vh;position:relative;min-height:0}
+.card .in{position:absolute;inset:0;transition:transform .55s cubic-bezier(.3,1.3,.5,1);transform-style:preserve-3d}
 .card.open .in{transform:rotateY(180deg)}
-.face{position:absolute;inset:0;border-radius:2vh;backface-visibility:hidden;display:flex;align-items:center;justify-content:center;box-shadow:0 .6vh 1.4vh rgba(59,35,20,.18)}
-.back{background:var(--choc);border:.5vh solid #f3d9a4}
-.back::before{content:"";position:absolute;inset:1.2vh;border:.3vh dashed #f3d9a4;border-radius:1.4vh}
-.back span{color:#f3d9a4;font-size:5vh;font-weight:800;z-index:1}
-.back i{position:absolute;bottom:1.6vh;font-style:normal;color:#f3d9a4;font-size:1.6vh;letter-spacing:.15em}
-.front{background:#fff;transform:rotateY(180deg);border:.5vh solid var(--gold)}
-.card.pick2 .front{border-color:var(--turk)}
-.card.used{opacity:.35;pointer-events:none}
-.card.used .front::after{content:"✓";position:absolute;top:.6vh;right:1.2vh;color:var(--turk);font-size:3vh;font-weight:900}
-.card:not(.open):not(.used):hover .in{transform:translateY(-.8vh)}
-.opbar{display:none;justify-content:center;gap:2vw;margin-top:2.6vh}
-.opbar.show{display:flex}
-.opbar button{font-size:3.2vh;font-weight:800;padding:1.6vh 3vw;border-radius:5vh;color:#fff;box-shadow:0 .6vh 0 rgba(0,0,0,.18)}
-.opbar .plus{background:var(--turk)} .opbar .minus{background:var(--red)} .opbar .cancel{background:#9a8878;font-size:2.4vh}
-/* fraction */
-.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;font-weight:800;margin:0 .3em}
-.fr>span{padding:0 .12em}
-.fr>span:first-child{border-bottom:.09em solid currentColor;padding-bottom:.06em}
-.fr>span:last-child{padding-top:.06em}
-.whole{font-weight:800;vertical-align:middle}
-.front .val{font-size:7vh}
-.cA{color:var(--goldt)} .cB{color:var(--turk)} .cR{color:var(--resd)}
-/* ÇALIŞMA EKRANI */
-#work{padding:1.6vh 2vw}
-.wtop{display:flex;align-items:center;justify-content:space-between}
-.expr{font-size:5.2vh;display:flex;align-items:center;gap:.6vw;font-weight:800}
-.expr .op{margin:0 .4vw}
-.qm{color:var(--red)}
-.steps{display:flex;gap:.6vw}
-.step{background:#fff;border-radius:2vh;padding:.6vh 1vw;font-size:1.8vh;color:#8a7866;border:.25vh solid #e5dccf}
-.step.on{border-color:var(--ink);color:var(--ink);font-weight:700}
-.step.ok{border-color:var(--turk);color:var(--turk)}
-.wbody{display:flex;gap:2vw;margin-top:1.4vh;height:calc(100% - 9vh)}
-.models{flex:1;display:flex;flex-direction:column;gap:1.4vh}
-.row{background:#fff;border-radius:2vh;padding:1.2vh 1.4vw;display:flex;align-items:center;gap:1.4vw;box-shadow:0 .3vh .8vh rgba(59,35,20,.08)}
-.row .lab{width:9vw;font-size:3.4vh;text-align:center}
-.row .lab small{display:block;font-size:1.5vh;color:#8a7866;font-weight:600;margin-top:.4vh}
-.stepper{display:flex;flex-direction:column;align-items:center;gap:.4vh;width:7.5vw}
-.stepper .n{font-size:2.8vh;font-weight:800}
-.stepper .bt{display:flex;gap:.4vw}
-.stepper button{width:3.4vw;height:4.4vh;border-radius:1vh;background:var(--cream);border:.25vh solid #d9c9b2;font-size:2.8vh;font-weight:800;color:var(--ink)}
-.stepper small{font-size:1.4vh;color:#8a7866}
-.rects{flex:1;display:flex;gap:1.2vw;align-items:center}
-.rect{flex:1;height:9vh;display:flex;border:.45vh solid var(--ink);border-radius:.6vh;overflow:hidden;background:#fff;position:relative}
-.cell{flex:1;border-right:.25vh solid var(--ink);transition:background .15s}
-.cell:last-child{border-right:none}
-.rA .cell.on{background:var(--filla)} .rB .cell.on{background:var(--fillt)} .rR .cell.on{background:var(--res)}
-.rect .tag{position:absolute;top:-.2vh;right:.6vw;font-size:1.6vh;font-weight:800;color:var(--resd);background:#fff;padding:0 .4vw;border-radius:0 0 .6vh .6vh;display:none}
-.rect.full .tag{display:block}
-.addw{background:var(--cream);border:.3vh dashed #b8a68f;border-radius:1vh;height:9vh;width:7vw;font-size:1.7vh;font-weight:700;color:#7a6650}
-.mark{width:3vw;text-align:center;font-size:3.6vh;font-weight:900}
-.mark.ok{color:var(--turk)} .mark.no{color:var(--red)}
-/* sağ panel */
-.side{width:27vw;display:flex;flex-direction:column;gap:1.2vh}
-.ans{background:#fff;border-radius:2vh;padding:1.4vh 1.2vw;box-shadow:0 .3vh .8vh rgba(59,35,20,.08)}
-.ans h4{margin:0 0 .8vh;font-size:2vh;color:var(--choc)}
-.ansrow{display:flex;align-items:center;justify-content:center;gap:1vw;font-size:3vh;font-weight:800}
-.box{width:6vh;height:6vh;border:.35vh dashed #b8a68f;border-radius:1vh;display:flex;align-items:center;justify-content:center;font-size:3.6vh;font-weight:800;background:var(--cream)}
-.box.sel{border-style:solid;border-color:var(--mor);background:#efeaff}
-.fb{display:flex;flex-direction:column;align-items:center;gap:.5vh}
-.fb .ln{width:7vh;height:.45vh;background:var(--ink);border-radius:1vh}
-.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:.8vh}
-.keys button{height:6vh;border-radius:1.2vh;background:#fff;font-size:3vh;font-weight:800;color:var(--ink);box-shadow:0 .4vh 0 #e2d6c4}
-.keys .del{background:#fde2e2;color:var(--red)}
-.act{display:flex;gap:.8vw}
-.act button{flex:1;height:7vh;border-radius:1.6vh;font-size:2.4vh;font-weight:800;color:#fff}
-.chk{background:var(--turk)} .hint{background:var(--gold)!important;color:var(--ink)!important} .home{background:#9a8878}
-.msg{min-height:6vh;background:var(--cream);border-radius:1.4vh;padding:1vh 1vw;font-size:2vh;font-weight:600;display:flex;align-items:center}
-.msg.ok{background:#d9f5ef;color:#0b6b62} .msg.no{background:#fde2e2;color:#a3271d}
-.ansrow.opt{opacity:.55}
-/* kutlama */
-#party{position:fixed;inset:0;pointer-events:none;display:none;align-items:center;justify-content:center;z-index:9}
-#party.show{display:flex}
-#party .bx{background:#fff;border-radius:3vh;padding:3vh 4vw;text-align:center;box-shadow:0 2vh 5vh rgba(0,0,0,.25);pointer-events:auto}
-#party h2{margin:0;font-size:5vh;color:var(--turk)}
-#party p{font-size:2.6vh;margin:1vh 0 2vh}
-#party button{background:var(--ink);color:#fff;font-size:2.6vh;font-weight:800;padding:1.4vh 3vw;border-radius:3vh}
+.face{position:absolute;inset:0;border-radius:2.2vh;backface-visibility:hidden;display:flex;align-items:center;justify-content:center}
+.back{background:linear-gradient(145deg,#4a63ff,#2a3db8);box-shadow:0 .8vh 1.6vh rgba(42,61,184,.28)}
+.back::before{content:"";position:absolute;inset:0;border-radius:2.2vh;background:radial-gradient(circle at 25% 20%,rgba(255,255,255,.25) 0 12%,transparent 13%),radial-gradient(circle at 80% 85%,rgba(255,255,255,.12) 0 18%,transparent 19%)}
+.back span{color:#fff;font-size:5vh;font-weight:800;opacity:.95}
+.front{background:#fff;transform:rotateY(180deg);box-shadow:0 .8vh 1.6vh rgba(29,43,79,.12);border:.6vh solid var(--a)}
+.card.second .front{border-color:var(--b)}
+.card.used{opacity:.28;pointer-events:none}
+.card.used .front{border-color:var(--line)}
+.card:not(.open):not(.used):active .in{transform:scale(.95)}
+.ops{display:grid;grid-template-columns:1fr 1fr;gap:1vw}
+.ops button{height:9vh;border-radius:2.4vh;font-size:3.6vh;font-weight:800;color:#fff;box-shadow:0 .7vh 0 rgba(0,0,0,.15);transition:transform .1s,opacity .2s}
+.ops button:active{transform:translateY(.5vh);box-shadow:0 .2vh 0 rgba(0,0,0,.15)}
+.ops .plus{background:var(--b)} .ops .minus{background:var(--red)}
+.ops button:disabled{opacity:.3;pointer-events:none}
+.ops button.sel{outline:.6vh solid var(--ink);outline-offset:.4vh}
+/* SAĞ: çalışma alanı */
+.right{background:var(--panel);border-radius:3vh;box-shadow:0 1vh 3vh rgba(29,43,79,.08);padding:3vh 2.4vw;display:flex;flex-direction:column;gap:2.4vh;position:relative}
+.expr{display:flex;align-items:center;justify-content:center;gap:1.2vw;font-size:7vh;font-weight:800;min-height:15vh}
+.expr .op{color:var(--soft);font-weight:700}
+.expr .q{color:var(--pri)}
+.empty{color:var(--soft);font-size:2.8vh;font-weight:600;text-align:center}
+.fr{display:inline-flex;flex-direction:column;align-items:center;line-height:1;font-weight:800}
+.fr>span{padding:0 .14em}
+.fr>span:first-child{border-bottom:.08em solid currentColor;padding-bottom:.05em}
+.fr>span:last-child{padding-top:.05em}
+.cA{color:#b07800} .cB{color:#0b7d70}
+.front .fr,.front .whole{font-size:6.4vh;color:var(--ink)}
+.eq{display:flex;justify-content:center;gap:3vw;font-size:3.4vh;font-weight:700;min-height:6vh;align-items:center}
+.eq .fr{font-size:3.4vh}
+/* şerit */
+.stripwrap{position:relative}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.ctrl{display:flex;align-items:center;justify-content:center;gap:2vw}
+.ctrl button{width:9vh;height:9vh;border-radius:50%;font-size:5vh;font-weight:800;background:var(--bg);color:var(--ink);box-shadow:0 .5vh 0 var(--line)}
+.ctrl button:active{transform:translateY(.4vh);box-shadow:none}
+.ctrl .n{font-size:3vh;font-weight:700;color:var(--soft);min-width:16vw;text-align:center}
+.ctrl .n b{font-size:5vh;color:var(--ink);display:block;line-height:1}
+.status{text-align:center;font-size:2.4vh;font-weight:700;min-height:3.4vh;color:var(--soft)}
+.status.ok{color:var(--b)}
+/* cevap */
+.answer{display:flex;align-items:center;justify-content:center;gap:2vw;margin-top:auto;flex-wrap:nowrap}
+.slot{display:flex;align-items:center;gap:1vw;font-size:4vh;font-weight:800}
+.fbox{display:flex;flex-direction:column;align-items:center;gap:.6vh}
+.fbox .bar{width:9vh;height:.6vh;background:var(--ink);border-radius:1vh}
+.box{width:8vh;height:8vh;border-radius:1.6vh;border:.4vh dashed #aab6d0;display:flex;align-items:center;justify-content:center;font-size:5vh;font-weight:800;background:#f7f9fd}
+.box.sel{border:.5vh solid var(--pri);background:#eef1ff}
+.box.ok{border:.5vh solid var(--b);background:#e3f8f4}
+.box.no{border:.5vh solid var(--red);background:#fff0f0}
+.tamlab{font-size:2vh;color:var(--soft);font-weight:700;text-align:center;margin-bottom:.6vh}
+.keys{display:grid;grid-template-columns:repeat(4,6.6vh);gap:.9vh}
+.keys button{height:6.2vh;border-radius:1.4vh;background:var(--bg);font-size:3.2vh;font-weight:800;color:var(--ink)}
+.keys button:active{background:var(--line)}
+.keys .del{color:var(--red)}
+.check{height:16vh;width:14vh;border-radius:2.4vh;background:var(--pri);color:#fff;font-size:3vh;font-weight:800;box-shadow:0 .7vh 0 #2a3db8}
+.check:active{transform:translateY(.5vh);box-shadow:0 .2vh 0 #2a3db8}
+.hidden{visibility:hidden}
+.msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.8);background:#fff;border-radius:3vh;padding:3.4vh 4vw;text-align:center;box-shadow:0 2vh 6vh rgba(29,43,79,.3);opacity:0;pointer-events:none;transition:.25s;z-index:5}
+.msg.show{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
+.msg h2{margin:0 0 1vh;font-size:5vh;color:var(--b)}
+.msg .res{font-size:5vh;font-weight:800;display:flex;gap:1vw;align-items:center;justify-content:center}
+.msg button{margin-top:2.4vh;background:var(--ink);color:#fff;font-size:2.6vh;font-weight:800;padding:1.4vh 3vw;border-radius:3vh}
 .conf{position:fixed;top:-3vh;width:1.4vh;height:2.2vh;z-index:8;animation:fall 2.4s linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-1vw)}75%{transform:translateX(1vw)}}
 </style>
 </head>
 <body>
-<div class="top">
-  <div class="brand">KESİR PASTANESİ<small>Kartı aç · Modelle · Bul!</small></div>
-  <div class="teams" id="teams">
-    <div class="team on" data-t="0">Takım A <b id="s0">0</b></div>
-    <div class="team" data-t="1">Takım B <b id="s1">0</b></div>
+<div class="app">
+  <div class="left">
+    <div class="head"><h1>Kesir <span>Kartları</span></h1><button class="fs" id="fs">⛶ Tam ekran</button></div>
+    <div class="grid" id="grid"></div>
+    <div class="ops"><button class="plus" id="plus" disabled>Topla</button><button class="minus" id="minus" disabled>Çıkart</button></div>
   </div>
-  <div class="tools"><button id="fs">⛶ Tam ekran</button><button id="reset">↻ Baştan</button></div>
-</div>
-
-<!-- KART TAHTASI -->
-<div class="screen show" id="board">
-  <div class="title" id="btitle">İki kart seç!</div>
-  <div class="sub" id="bsub">Kartlar açılınca öğretmenin işlemi seçecek.</div>
-  <div class="grid" id="grid"></div>
-  <div class="opbar" id="opbar">
-    <button class="plus" id="opPlus">+ Topla</button>
-    <button class="minus" id="opMinus">− Çıkar</button>
-    <button class="cancel" id="opCancel">Kartları kapat</button>
-  </div>
-</div>
-
-<!-- ÇALIŞMA -->
-<div class="screen" id="work">
-  <div class="wtop">
-    <div class="expr" id="expr"></div>
-    <div class="steps"><div class="step" id="st1">1 · Modelle</div><div class="step" id="st2">2 · Kesirle yaz</div><div class="step" id="st3">3 · Kontrol et</div></div>
-  </div>
-  <div class="wbody">
-    <div class="models">
-      <div class="row" id="rowA"></div>
-      <div class="row" id="rowB"></div>
-      <div class="row" id="rowR"></div>
+  <div class="right" id="right">
+    <div class="expr" id="expr"><div class="empty">İki kart aç, sonra <b>Topla</b> ya da <b>Çıkart</b>'a bas.</div></div>
+    <div class="eq" id="eq"></div>
+    <div class="stripwrap"><svg id="svg" viewBox="0 0 1000 190"></svg></div>
+    <div class="ctrl" id="ctrl" style="visibility:hidden">
+      <button id="dn">−</button><div class="n"><b id="nv">1</b>eş parça</div><button id="up">+</button>
     </div>
-    <div class="side">
-      <div class="ans">
-        <h4>Sonuç kesir olarak</h4>
-        <div class="ansrow"><div class="fb"><div class="box" data-k="n"></div><div class="ln"></div><div class="box" data-k="d"></div></div><div class="mark" id="mF"></div></div>
-      </div>
-      <div class="ans" id="ansT">
-        <h4>Tam sayılı yazılış <span style="font-weight:500;color:#8a7866">(1'i geçerse)</span></h4>
-        <div class="ansrow"><div class="box" data-k="w"></div><div class="fb"><div class="box" data-k="tn"></div><div class="ln"></div><div class="box" data-k="td"></div></div><div class="mark" id="mT"></div></div>
+    <div class="status" id="status"></div>
+    <div class="answer hidden" id="answer">
+      <div>
+        <div class="slot"><div class="fbox"><div class="box" data-k="n"></div><div class="bar"></div><div class="box" data-k="d"></div></div>
+          <div id="tamwrap" style="display:none;align-items:center;gap:1vw"><span>=</span><div><div class="slot"><div class="box" data-k="w"></div><div class="fbox"><div class="box" data-k="tn"></div><div class="bar"></div><div class="box" data-k="td"></div></div></div></div></div>
+        </div>
       </div>
       <div class="keys" id="keys"></div>
-      <div class="msg" id="msg">Önce modeli kur: dikdörtgeni kaç eş parçaya böleceksin?</div>
-      <div class="act"><button class="hint" id="hint">İpucu</button><button class="chk" id="check">Kontrol et</button><button class="home" id="back">Kartlar</button></div>
+      <button class="check" id="check">Kontrol</button>
     </div>
+    <div class="msg" id="msg"><h2>Doğru! 🎉</h2><div class="res" id="mres"></div><button id="next">Yeni kartlar seç</button></div>
   </div>
 </div>
-
-<div id="party"><div class="bx"><h2>Harika! 🎉</h2><p id="ptext"></p><button id="pnext">Kartlara dön</button></div></div>
-
 <script>
-// ---------- kart seti (paydalar 2,3,4,6,12 → ortak payda en fazla 12) ----------
+// Paydalar 2,3,4,6,12 → hangi iki kart açılırsa açılsın ortak payda en fazla 12
 const SET=[[1,1],[1,2],[1,3],[2,3],[1,4],[3,4],[1,6],[5,6],[1,12],[5,12],[7,12],[11,12]];
-const gcd=(a,b)=>b?gcd(b,a%b):a, lcm=(a,b)=>a*b/gcd(a,b);
-const $=id=>document.getElementById(id);
-function fr(n,d,cls=''){return d===1?`<span class="whole ${cls}">${n}</span>`:`<span class="fr ${cls}"><span>${n}</span><span>${d}</span></span>`}
-let cards=[],picked=[],score=[0,0],team=0,W=null;
+const gcd=(a,b)=>b?gcd(b,a%b):a, lcm=(a,b)=>a*b/gcd(a,b), $=id=>document.getElementById(id);
+const fr=(n,d,c='')=>d===1?`<span class="whole ${c}" style="font-weight:800">${n}</span>`:`<span class="fr ${c}"><span>${n}</span><span>${d}</span></span>`;
+let cards=[],picked=[],S=null;
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function buildBoard(){
-  cards=shuffle(SET.map(v=>({v,used:false})));picked=[];
-  const g=$('grid');g.innerHTML='';
-  cards.forEach((c,i)=>{
-    const el=document.createElement('div');el.className='card';el.innerHTML=
-      `<div class="in"><div class="face back"><span>${i+1}</span><i>KESİR</i></div><div class="face front"><div class="val ${'cA'}">${fr(c.v[0],c.v[1])}</div></div></div>`;
-    el.onclick=()=>pick(i);c.el=el;g.appendChild(el);
-  });
-  $('opbar').classList.remove('show');setBoardText();
-}
-function setBoardText(){
-  const left=cards.filter(c=>!c.used).length;
-  $('btitle').textContent=left<2?'Tüm kartlar bitti! 🎂':picked.length===2?'İşlemi seç':'İki kart seç!';
-  $('bsub').textContent=picked.length===2?'Toplama mı, çıkarma mı?':'Sıradaki: '+(team?'Takım B':'Takım A');
+function build(){
+  cards=shuffle(SET.map(v=>({v,used:false})));
+  $('grid').innerHTML='';
+  cards.forEach((c,i)=>{const el=document.createElement('div');el.className='card';
+    el.innerHTML=`<div class="in"><div class="face back"><span>?</span></div><div class="face front">${fr(c.v[0],c.v[1])}</div></div>`;
+    el.onclick=()=>pick(i);c.el=el;$('grid').appendChild(el)});
 }
 function pick(i){
-  const c=cards[i];if(c.used||picked.includes(i)||picked.length>=2)return;
-  picked.push(i);c.el.classList.add('open');
-  if(picked.length===2){c.el.classList.add('pick2');c.el.querySelector('.val').className='val cB';
-    setTimeout(()=>{$('opbar').classList.add('show');setBoardText()},650)}
-  else{c.el.querySelector('.val').className='val cA'}
+  if(S||cards[i].used)return;
+  const k=picked.indexOf(i);
+  if(k>=0){cards[i].el.classList.remove('open','second');picked.splice(k,1);if(picked[0]!=null)cards[picked[0]].el.classList.remove('second');refreshOps();return}
+  if(picked.length>=2)return;
+  picked.push(i);cards[i].el.classList.add('open');if(picked.length===2)cards[i].el.classList.add('second');
+  refreshOps();
 }
-$('opCancel').onclick=()=>{picked.forEach(i=>cards[i].el.classList.remove('open','pick2'));picked=[];$('opbar').classList.remove('show');setBoardText()};
-$('opPlus').onclick=()=>startWork('+');$('opMinus').onclick=()=>startWork('−');
-
-// ---------- çalışma ekranı ----------
-function startWork(op){
-  let A=cards[picked[0]].v,B=cards[picked[1]].v;
-  if(op==='−'&&A[0]*B[1]<B[0]*A[1]){[A,B]=[B,A]}
-  const L=lcm(A[1],B[1]);
-  const num=op==='+'?A[0]*L/A[1]+B[0]*L/B[1]:A[0]*L/A[1]-B[0]*L/B[1];
-  W={A,B,op,L,eN:num,eD:L,pA:1,pB:1,pR:1,sA:new Set(),sB:new Set(),sR:[new Set()],nR:1,ans:{n:'',d:'',w:'',tn:'',td:''},sel:'n',stage:1,hint:false};
-  $('expr').innerHTML=`${fr(A[0],A[1],'cA')}<span class="op">${op}</span>${fr(B[0],B[1],'cB')}<span class="op">=</span><span class="qm">?</span>`;
-  $('ansT').classList.toggle('opt',false);
-  drawRows();drawAns();msg('Önce modeli kur: dikdörtgeni kaç eş parçaya böleceksin?');setStep();
-  $('mF').textContent='';$('mT').textContent='';
-  $('board').classList.remove('show');$('work').classList.add('show');
-}
-function rowHTML(key,label,sub){
-  const p=W['p'+key];
-  const set=key==='R'?null:W['s'+key];
-  let rects='';
-  if(key==='R'){
-    for(let r=0;r<W.nR;r++){
-      const full=W.sR[r].size===p;
-      rects+=`<div class="rect rR ${full?'full':''}" data-r="${r}"><span class="tag">1 tam</span>${[...Array(p)].map((_,j)=>`<div class="cell ${W.sR[r].has(j)?'on':''}" data-c="${j}"></div>`).join('')}</div>`;
-    }
-    rects+=W.nR<2?`<button class="addw" id="addw">+ 1 bütün<br>daha</button>`:`<button class="addw" id="remw">− bütünü<br>kaldır</button>`;
-  } else rects=`<div class="rect r${key}">${[...Array(p)].map((_,j)=>`<div class="cell ${set.has(j)?'on':''}" data-c="${j}"></div>`).join('')}</div>`;
-  return `<div class="lab">${label}<small>${sub}</small></div>
-    <div class="stepper"><div class="n">${p}</div><div class="bt"><button data-d="-1">−</button><button data-d="1">+</button></div><small>eş parça</small></div>
-    <div class="rects">${rects}</div><div class="mark" id="m${key}"></div>`;
-}
-function drawRows(){
-  const {A,B,op}=W;
-  $('rowA').innerHTML=rowHTML('A',fr(A[0],A[1],'cA'),'1. kesir');
-  $('rowB').innerHTML=rowHTML('B',fr(B[0],B[1],'cB'),'2. kesir');
-  $('rowR').innerHTML=rowHTML('R','<span class="cR" style="font-weight:800">Sonuç</span>',op==='+'?'toplam':'fark');
-  ['A','B','R'].forEach(k=>{
-    const row=$('row'+k);
-    row.querySelectorAll('.stepper button').forEach(b=>b.onclick=()=>{
-      const np=Math.min(12,Math.max(1,W['p'+k]+(+b.dataset.d)));if(np===W['p'+k])return;
-      W['p'+k]=np; if(k==='R')W.sR=W.sR.map(()=>new Set()); else W['s'+k]=new Set();
-      clearMarks();drawRows();
-    });
-    row.querySelectorAll('.rect').forEach(rc=>rc.querySelectorAll('.cell').forEach(cl=>cl.onclick=()=>{
-      const j=+cl.dataset.c; const s=k==='R'?W.sR[+rc.dataset.r]:W['s'+k];
-      s.has(j)?s.delete(j):s.add(j); clearMarks();drawRows();
-    }));
-  });
-  const a=$('addw'),r=$('remw');
-  if(a)a.onclick=()=>{W.nR=2;W.sR.push(new Set());clearMarks();drawRows()};
-  if(r)r.onclick=()=>{W.nR=1;W.sR=[W.sR[0]];clearMarks();drawRows()};
-}
-function clearMarks(){['mA','mB','mR','mF','mT'].forEach(id=>{const e=$(id);if(e){e.textContent='';e.className='mark'}})}
-// tuş takımı
-const KEYS=['1','2','3','4','5','6','7','8','9','0','⌫','→'];
-$('keys').innerHTML=KEYS.map(k=>`<button class="${k==='⌫'?'del':''}" data-k="${k}">${k}</button>`).join('');
-const ORDER=['n','d','w','tn','td'];
-$('keys').querySelectorAll('button').forEach(b=>b.onclick=()=>{
-  if(!W)return;const k=b.dataset.k,a=W.ans;
-  if(k==='⌫')a[W.sel]=a[W.sel].slice(0,-1);
-  else if(k==='→')W.sel=ORDER[(ORDER.indexOf(W.sel)+1)%ORDER.length];
-  else if(a[W.sel].length<2)a[W.sel]+=k;
-  clearMarks();drawAns();
-});
-document.querySelectorAll('.box').forEach(b=>b.onclick=()=>{if(W){W.sel=b.dataset.k;drawAns()}});
-function drawAns(){document.querySelectorAll('.box').forEach(b=>{b.textContent=W.ans[b.dataset.k];b.classList.toggle('sel',W.sel===b.dataset.k)});setStep()}
-function setStep(){
-  const a=W.ans;const s2=a.n||a.d;
-  $('st1').className='step '+(s2?'ok':'on');$('st2').className='step '+(s2?'on':'');$('st3').className='step';
-}
-function msg(t,c=''){const m=$('msg');m.textContent=t;m.className='msg '+c}
-function mark(id,ok){const e=$(id);e.textContent=ok?'✓':'✗';e.className='mark '+(ok?'ok':'no')}
-// kontrol
-$('check').onclick=()=>{
-  if(!W)return;const {A,B,eN,eD}=W;
-  // model 1 ve 2: eş parça (ortak payda) + doğru boyama
-  const okA=W.sA.size*A[1]===A[0]*W.pA, okB=W.sB.size*B[1]===B[0]*W.pB, same=W.pA===W.pB;
-  mark('mA',okA&&same);mark('mB',okB&&same);
-  // sonuç modeli
-  const tot=W.sR.reduce((t,s)=>t+s.size,0), pR=W.pR;
-  let okR=tot*eD===eN*pR && (eN*pR)%eD===0;
-  if(okR&&W.nR===2&&tot>pR&&W.sR[0].size!==pR)okR=false;      // önce birinci bütün dolmalı
-  if(okR&&eN<=eD&&W.sR.length===2&&W.sR[1].size>0&&W.sR[0].size<pR)okR=false;
-  if(okR&&eN>eD&&W.nR<2)okR=false;
-  mark('mR',okR);
-  const modelOK=okA&&okB&&same&&okR;
-  // kesir cevabı (sadeleştirme istenmez; denk kesir kabul)
-  const n=+W.ans.n,d=+W.ans.d; const okF=W.ans.n!==''&&d>0&&n*eD===eN*d; mark('mF',okF);
-  // tam sayılı yazılış: sadece 1'i geçerse
-  let okT=true;
-  if(eN>eD){const w=+W.ans.w,tn=+W.ans.tn,td=+W.ans.td; okT=W.ans.w!==''&&td>0&&tn<td&&(w*td+tn)*eD===eN*td; mark('mT',okT)}
-  // mesaj
-  if(!same)msg('İpucu: İki kesrin dikdörtgeni aynı sayıda eş parçaya bölünmeli. Paydaların ortak katını düşün!','no');
-  else if(!okA||!okB)msg('Parça sayısı tamam. Şimdi kaç parça boyamalısın? Kesri genişlet: pay da aynı sayıyla çarpılır.','no');
-  else if(!okR)msg(eN>eD?'Sonuç 1 bütünü geçiyor! Önce bir bütünü tamamen doldur, kalanı ikinci bütüne boya.':'Sonuç modelini kontrol et: aynı eş parçalarla kaç parça olmalı?','no');
-  else if(!okF)msg('Model doğru! Şimdi modeldeki parçaları kesir olarak yaz.','no');
-  else if(!okT)msg('Bileşik kesir doğru! Tam sayılı yazılışı da yaz: kaç tam, kaç parça kaldı?','no');
-  else{
-    msg('Hepsi doğru! 🎉','ok');
-    const pts=W.hint?1:2;score[team]+=pts;$('s'+team).textContent=score[team];
-    picked.forEach(i=>{cards[i].used=true;cards[i].el.classList.add('used')});
-    const g=gcd(eN,eD);
-    $('ptext').innerHTML=`${fr(W.A[0],W.A[1],'cA')} ${W.op} ${fr(W.B[0],W.B[1],'cB')} = ${fr(eN,eD,'cR')}${eN>eD?` = <span class="whole cR">${Math.floor(eN/eD)}</span>${fr(eN%eD,eD,'cR')}`:''}<br><span style="font-size:2vh;color:#8a7866">${team?'Takım B':'Takım A'} +${pts} puan</span>`;
-    confetti();setTimeout(()=>$('party').classList.add('show'),400);
-    $('st3').className='step ok';
+function refreshOps(){
+  const two=picked.length===2;$('plus').disabled=!two;$('minus').disabled=!two;
+  if(!S){
+    if(picked.length===0)$('expr').innerHTML='<div class="empty">İki kart aç, sonra <b>Topla</b> ya da <b>Çıkart</b>\'a bas.</div>';
+    else{const a=cards[picked[0]].v,b=picked[1]!=null?cards[picked[1]].v:null;
+      $('expr').innerHTML=fr(a[0],a[1],'cA')+(b?`<span class="op">?</span>${fr(b[0],b[1],'cB')}`:'');}
   }
-};
-$('hint').onclick=()=>{
-  if(!W)return;const {A,B}=W;W.hint=true;const m=$('msg');m.className='msg';
-  if(W.pA!==W.pB||W.pA%A[1]||W.pB%B[1])m.innerHTML=`Paydalar ${A[1]} ve ${B[1]}. İkisinin de katı olan en küçük sayı kaç? Dikdörtgenleri o kadar eş parçaya böl.`;
-  else m.innerHTML=`${fr(A[0],A[1],'cA')} = ${fr(A[0]*W.pA/A[1],W.pA,'cA')} ve ${fr(B[0],B[1],'cB')} = ${fr(B[0]*W.pB/B[1],W.pB,'cB')}. Şimdi ${W.op==='+'?'parçaları birleştir':'büyükten küçüğü çıkar'}!`;
-};
-function backToBoard(){
-  $('party').classList.remove('show');$('work').classList.remove('show');$('board').classList.add('show');
-  picked.forEach(i=>{if(!cards[i].used)cards[i].el.classList.remove('open','pick2')});
-  picked=[];$('opbar').classList.remove('show');W=null;setBoardText();
 }
-$('back').onclick=backToBoard;
-$('pnext').onclick=()=>{team=1-team;document.querySelectorAll('.team').forEach(t=>t.classList.toggle('on',+t.dataset.t===team));backToBoard()};
-document.querySelectorAll('.team').forEach(t=>t.onclick=()=>{team=+t.dataset.t;document.querySelectorAll('.team').forEach(x=>x.classList.toggle('on',x===t));if(!W)setBoardText()});
-function confetti(){const cols=['#e0a106','#0d9488','#e8473a','#f4a6b8','#5b3fb5'];
+$('plus').onclick=()=>start('+');$('minus').onclick=()=>start('−');
+function start(op){
+  let A=cards[picked[0]].v,B=cards[picked[1]].v;
+  if(op==='−'&&A[0]*B[1]<B[0]*A[1]){[A,B]=[B,A];cards[picked[0]].el.classList.add('second');cards[picked[1]].el.classList.remove('second')}
+  const L=lcm(A[1],B[1]);
+  const rN=op==='+'?A[0]*L/A[1]+B[0]*L/B[1]:A[0]*L/A[1]-B[0]*L/B[1];
+  S={A,B,op,L,rN,N:1,ans:{n:'',d:'',w:'',tn:'',td:''},sel:'n'};
+  $('plus').classList.toggle('sel',op==='+');$('minus').classList.toggle('sel',op==='−');
+  $('plus').disabled=$('minus').disabled=true;
+  $('expr').innerHTML=`${fr(A[0],A[1],'cA')}<span class="op">${op==='+'?'+':'−'}</span>${fr(B[0],B[1],'cB')}<span class="op">=</span><span class="q">?</span>`;
+  $('ctrl').style.visibility='visible';$('tamwrap').style.display=rN>L?'flex':'none';
+  draw();drawAns();
+}
+// ---------- şerit modeli ----------
+function draw(){
+  const s=$('svg');if(!S){s.innerHTML='';$('eq').innerHTML='';$('status').textContent='';return}
+  const {A,B,op,N}=S, a=A[0]/A[1], b=B[0]/B[1];
+  const ext=op==='+'?a+b:a, K=ext>1?2:1;           // kaç bütün gerekir
+  const X0=10, Wt=980, gap=K===2?24:0, Ww=(Wt-gap*(K-1))/K, Y=40, Hs=110;
+  const aligned=(N%A[1]===0)&&(N%B[1]===0);
+  const x=v=>{const w=Math.min(Math.floor(v+1e-9),K-1);return X0+w*(Ww+gap)+(v-w)*Ww};
+  let g='<defs><pattern id="hat" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#ffd3d4"/><line x1="0" y1="0" x2="0" y2="14" stroke="#e5484d" stroke-width="6"/></pattern></defs>';
+  for(let w=0;w<K;w++){const x0=X0+w*(Ww+gap);g+=`<rect x="${x0}" y="${Y}" width="${Ww}" height="${Hs}" rx="10" fill="#fff"/>`}
+  // renk bantları (gerçek uzunluk)
+  const band=(v0,v1,fill,op_)=>{let out='';let v=v0;while(v<v1-1e-9){const w=Math.floor(v+1e-9);const e=Math.min(v1,w+1);const xs=X0+w*(Ww+gap);out+=`<rect x="${xs+(v-w)*Ww}" y="${Y}" width="${(e-v)*Ww}" height="${Hs}" fill="${fill}" opacity="${op_}"/>`;v=e}return out};
+  const o=aligned?1:.75;
+  if(op==='+'){g+=band(0,a,'#ffd766',o)+band(a,a+b,'#8be3d5',o)}
+  else{g+=band(0,a-b,'#ffd766',o)+band(a-b,a,'url(#hat)',1)}
+  // eş parça çizgileri
+  for(let w=0;w<K;w++){const x0=X0+w*(Ww+gap);
+    for(let j=1;j<N;j++){const xx=x0+j*Ww/N;g+=`<line x1="${xx}" y1="${Y}" x2="${xx}" y2="${Y+Hs}" stroke="#1d2b4f" stroke-width="${aligned?3:2.4}" ${aligned?'':'stroke-dasharray="7 6"'}/>`}
+    g+=`<rect x="${x0}" y="${Y}" width="${Ww}" height="${Hs}" rx="10" fill="none" stroke="#1d2b4f" stroke-width="5"/>`;
+    g+=`<text x="${x0+Ww/2}" y="${Y+Hs+34}" text-anchor="middle" font-size="24" font-weight="700" fill="#6b7896">${K===2?(w===0?'1. bütün':'2. bütün'):'1 bütün'}</text>`;
+  }
+  // kesir sınırları (üst işaret)
+  const tx=v=>{const w=Math.min(Math.ceil(v-1e-9)-1,K-1);const ww=Math.max(w,0);return X0+ww*(Ww+gap)+(v-ww)*Ww};
+  const tick=(v,col)=>`<line x1="${tx(v)}" y1="${Y-14}" x2="${tx(v)}" y2="${Y+Hs+6}" stroke="${col}" stroke-width="5"/>`;
+  if(op==='+'){g+=tick(a,'#b07800')+tick(a+b,'#0b7d70')}else{g+=tick(a-b,'#e5484d')+tick(a,'#b07800')}
+  if(K===2&&((op==='+'?a+b:a)>1))g+=`<text x="${X0+Ww/2}" y="${Y-12}" text-anchor="middle" font-size="26" font-weight="800" fill="#12a594">1 tam ✓</text>`;
+  s.innerHTML=g;
+  $('nv').textContent=N;
+  if(aligned){
+    $('status').className='status ok';
+    $('status').textContent='Çizgiler renklerin sınırına oturdu: parçalar eş!';
+    $('eq').innerHTML=`${fr(A[0],A[1],'cA')}<span>=</span>${fr(A[0]*N/A[1],N,'cA')}<span style="width:2vw"></span>${fr(B[0],B[1],'cB')}<span>=</span>${fr(B[0]*N/B[1],N,'cB')}`;
+    $('answer').classList.remove('hidden');
+  }else{
+    $('status').className='status';
+    $('status').textContent=N===1?'Şeridi kaç eş parçaya bölmeliyiz? + ile böl.':'Çizgiler renklerin sınırına oturmadı. Bölmeye devam!';
+    $('eq').innerHTML='';$('answer').classList.add('hidden');
+  }
+}
+$('up').onclick=()=>{if(S&&S.N<12){S.N++;draw()}};
+$('dn').onclick=()=>{if(S&&S.N>1){S.N--;draw()}};
+// ---------- cevap ----------
+const ORDER=['n','d','w','tn','td'];
+$('keys').innerHTML=['1','2','3','4','5','6','7','8','9','0','⌫','→'].map(k=>`<button class="${k==='⌫'?'del':''}" data-k="${k}">${k}</button>`).join('');
+$('keys').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  if(!S)return;const k=b.dataset.k,a=S.ans;
+  const order=S.rN>S.L?ORDER:ORDER.slice(0,2);
+  if(k==='⌫')a[S.sel]=a[S.sel].slice(0,-1);
+  else if(k==='→')S.sel=order[(order.indexOf(S.sel)+1)%order.length];
+  else if(a[S.sel].length<2){a[S.sel]+=k;if(a[S.sel].length===2)S.sel=order[(order.indexOf(S.sel)+1)%order.length]}
+  drawAns(true);
+});
+document.querySelectorAll('.box').forEach(b=>b.onclick=()=>{if(S){S.sel=b.dataset.k;drawAns(true)}});
+function drawAns(clear){document.querySelectorAll('.box').forEach(b=>{b.textContent=S?S.ans[b.dataset.k]:'';b.classList.toggle('sel',!!S&&S.sel===b.dataset.k);if(clear)b.classList.remove('ok','no')})}
+$('check').onclick=()=>{
+  if(!S)return;const {rN,L}=S,a=S.ans;
+  const n=+a.n,d=+a.d, okF=a.n!==''&&d>0&&n*L===rN*d;
+  let okT=true;
+  if(rN>L){const w=+a.w,tn=+a.tn,td=+a.td;okT=a.w!==''&&td>0&&tn<td&&(w*td+tn)*L===rN*td;
+    ['w','tn','td'].forEach(k=>document.querySelector(`.box[data-k="${k}"]`).classList.add(okT?'ok':'no'))}
+  ['n','d'].forEach(k=>document.querySelector(`.box[data-k="${k}"]`).classList.add(okF?'ok':'no'));
+  if(okF&&okT){
+    picked.forEach(i=>{cards[i].used=true;cards[i].el.classList.add('used')});
+    $('mres').innerHTML=`${fr(S.A[0],S.A[1],'cA')}<span>${S.op}</span>${fr(S.B[0],S.B[1],'cB')}<span>=</span>${fr(n,d)}${rN>L?`<span>=</span><span class="whole">${a.w}</span>${fr(a.tn,a.td)}`:''}`;
+    confetti();$('msg').classList.add('show');
+  }else{$('answer').classList.remove('shake');void $('answer').offsetWidth;$('answer').classList.add('shake')}
+};
+$('next').onclick=()=>{
+  $('msg').classList.remove('show');S=null;picked=[];
+  $('plus').classList.remove('sel');$('minus').classList.remove('sel');
+  $('ctrl').style.visibility='hidden';$('answer').classList.add('hidden');
+  draw();drawAns();refreshOps();
+  if(cards.every(c=>c.used)||cards.filter(c=>!c.used).length<2){$('expr').innerHTML='<div class="empty">Kartlar bitti! 🎂 <br><br><button class="fs" onclick="build();refreshOps()">Kartları yeniden karıştır</button></div>'}
+};
+function confetti(){const cols=['#f2a900','#12a594','#e5484d','#3d5afe','#ff8fab'];
   for(let i=0;i<70;i++){const c=document.createElement('div');c.className='conf';c.style.left=Math.random()*100+'vw';c.style.background=cols[i%5];c.style.animationDelay=Math.random()*.6+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),3200)}}
 $('fs').onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})};
-$('reset').onclick=()=>{if(confirm('Oyunu baştan başlatayım mı? Puanlar sıfırlanır.')){score=[0,0];$('s0').textContent=0;$('s1').textContent=0;team=0;document.querySelectorAll('.team').forEach(t=>t.classList.toggle('on',t.dataset.t==='0'));buildBoard()}};
-buildBoard();
+build();
 </script>
 </body>
 </html>
