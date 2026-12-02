@@ -71,6 +71,13 @@ svg{width:100%;height:auto;display:block;overflow:visible}
 .ctrl .n b{font-size:5vh;color:var(--ink);display:block;line-height:1}
 .status{text-align:center;font-size:2.4vh;font-weight:700;min-height:3.4vh;color:var(--soft)}
 .status.ok{color:var(--b)}
+.merge{background:var(--pri);color:#fff;font-size:3.2vh;font-weight:800;padding:1.6vh 3.4vw;border-radius:4vh;box-shadow:0 .7vh 0 #2a3db8;animation:pulse 1.4s infinite}
+.merge.hidden{display:none}
+@keyframes pulse{50%{transform:scale(1.06)}}
+.fly{position:fixed;z-index:6;border:3px solid #1d2b4f;border-radius:4px;transition:left .8s cubic-bezier(.4,1.4,.5,1),top .8s cubic-bezier(.4,1.4,.5,1),width .8s,height .8s,opacity .5s;box-shadow:0 1vh 2vh rgba(0,0,0,.2)}
+.fly.erase{opacity:0;transform:scale(.6);transition:opacity .5s,transform .5s}
+.mrow.done{opacity:.25;transition:opacity .5s}
+.stp button:disabled{opacity:.35}
 /* cevap */
 .answer{display:flex;align-items:center;justify-content:center;gap:2vw;margin-top:auto;flex-wrap:nowrap}
 .slot{display:flex;align-items:center;gap:1vw;font-size:4vh;font-weight:800}
@@ -111,6 +118,7 @@ svg{width:100%;height:auto;display:block;overflow:visible}
     <div class="mrow hidden" id="rowA"><div class="lab" id="labA"></div><svg id="svgA" viewBox="0 0 1000 200"></svg><div class="stp"><button data-r="A" data-d="-1">−</button><div class="n"><b id="nA">1</b>parça</div><button data-r="A" data-d="1">+</button></div></div>
     <div class="mrow hidden" id="rowB"><div class="lab" id="labB"></div><svg id="svgB" viewBox="0 0 1000 200"></svg><div class="stp"><button data-r="B" data-d="-1">−</button><div class="n"><b id="nB">1</b>parça</div><button data-r="B" data-d="1">+</button></div></div>
     <div class="status" id="status"></div>
+    <div style="text-align:center"><button class="merge hidden" id="mergeBtn">Birleştir ⬇</button></div>
     <div class="mrow res hidden" id="rowR"><div class="lab"><span class="rlab">Sonuç</span></div><svg id="svgR" viewBox="0 0 1000 250"></svg><div></div></div>
     <div class="answer hidden" id="answer">
       <div>
@@ -185,8 +193,15 @@ function strip({K,N,segs,al,ticks=[],Y=12,Hs=176,tam=false,names=false}){
   if(tam)g+=`<text x="${X0+Ww/2}" y="${Y-6}" text-anchor="middle" font-size="32" font-weight="800" fill="#12a594">1 tam ✓</text>`;
   return g;
 }
+function geom(svg,K,Y,Hs,vbH){ // strip() ile aynı ölçüler, ekran pikseline çevirir
+  const r=svg.getBoundingClientRect(),sx=r.width/1000,sy=r.height/vbH;
+  const X0=8,Wt=984,gap=K===2?22:0,Ww=(Wt-gap*(K-1))/K;
+  return (i,N)=>{const w=Math.floor(i/N),j=i%N;return{left:r.left+(X0+w*(Ww+gap)+j*Ww/N)*sx,top:r.top+Y*sy,width:Ww/N*sx,height:Hs*sy}};
+}
 function draw(){
-  if(!S){['svgA','svgB','svgR'].forEach(i=>$(i).innerHTML='');$('status').textContent='';return}
+  if(!S){['svgA','svgB','svgR'].forEach(i=>$(i).innerHTML='');$('status').textContent='';$('mergeBtn').classList.add('hidden');
+    $('rowA').style.opacity=1;$('rowB').style.opacity=1;['rowA','rowB'].forEach(r=>$(r).classList.remove('done'));$('svgB').setAttribute('viewBox','0 0 1000 200');$('svgA').setAttribute('viewBox','0 0 1000 200');return}
+  if(S.merging||S.merged)return;
   const {A,B,op,NA,NB}=S, a=A[0]/A[1], b=B[0]/B[1];
   const alA=NA%A[1]===0, alB=NB%B[1]===0;
   $('svgA').innerHTML=strip({K:1,N:NA,segs:[{v0:0,v1:a,fill:'#ffd766'}],al:alA,ticks:[[a,'#b07800']]});
@@ -198,16 +213,49 @@ function draw(){
   const ready=alA&&alB&&NA===NB;
   if(!alA||!alB)st.textContent=(NA===1&&NB===1)?'Her kesri kendi şeridinde modelle: + ile eş parçalara böl.':'Çizgiler rengin sınırına otursun: bölmeye devam!';
   else if(NA!==NB)st.textContent='İki şerit aynı sayıda eş parçaya bölünmeli. Genişlet!';
-  else{st.className='status ok';st.textContent='Parçalar eş! Şimdi birleştirelim:'}
-  $('rowR').classList.toggle('hidden',!ready);$('answer').classList.toggle('hidden',!ready);
-  if(ready){
-    const ext=op==='+'?a+b:a,K=ext>1+1e-9?2:1;
-    const segs=op==='+'?[{v0:0,v1:a,fill:'#ffd766'},{v0:a,v1:a+b,fill:'#8be3d5'}]:[{v0:0,v1:a-b,fill:'#ffd766'},{v0:a-b,v1:a,fill:'url(#hat)'}];
-    const ticks=op==='+'?[[a,'#b07800'],[a+b,'#0b7d70']]:[[a-b,'#e5484d'],[a,'#b07800']];
-    $('svgR').innerHTML=strip({K,N:NA,segs,al:true,ticks,Y:40,Hs:170,tam:K===2,names:K===2});
-  }
+  else{st.className='status ok';st.textContent='Parçalar eş!'}
+  $('mergeBtn').classList.toggle('hidden',!ready);
+  $('mergeBtn').textContent=op==='+'?'Birleştir ⬇':'Çıkar ⬆';
+  $('answer').classList.add('hidden');
 }
-document.querySelectorAll('.stp button').forEach(bt=>bt.onclick=()=>{if(!S)return;const k='N'+bt.dataset.r;S[k]=Math.max(1,Math.min(12,S[k]+(+bt.dataset.d)));draw()});
+function merge(){
+  if(!S||S.merging||S.merged)return;S.merging=true;$('mergeBtn').classList.add('hidden');
+  const {A,B,op}=S,N=S.NA,a=A[0]/A[1],b=B[0]/B[1],cA=A[0]*N/A[1],cB=B[0]*N/B[1];
+  document.querySelectorAll('.stp button').forEach(x=>x.disabled=true);
+  const fly=[];
+  if(op==='+'){
+    // üstteki (1. kesir) parçalar aşağı iner, alttaki şeridin boş parçalarına yerleşir
+    const K=(cA+cB)>N?2:1, Y=K===2?44:12, vbH=K===2?250:200;
+    const src=geom($('svgA'),1,12,176,200);
+    $('svgB').setAttribute('viewBox',`0 0 1000 ${vbH}`);
+    $('svgB').innerHTML=strip({K,N,segs:[{v0:0,v1:b,fill:'#8be3d5'}],al:true,Y,Hs:176});
+    const dst=geom($('svgB'),K,Y,176,vbH);
+    $('svgA').innerHTML=strip({K:1,N,segs:[],al:true});
+    for(let k=0;k<cA;k++)fly.push({from:src(k,N),to:dst(cB+k,N),col:'#ffd766'});
+    S.final=()=>{$('svgB').innerHTML=strip({K,N,segs:[{v0:0,v1:b,fill:'#8be3d5'},{v0:b,v1:a+b,fill:'#ffd766'}],al:true,Y,Hs:176,tam:K===2,names:K===2,ticks:[[b,'#0b7d70'],[a+b,'#b07800']]});
+      $('rowA').classList.add('done');$('labB').innerHTML='<span class="rlab">Toplam</span>'};
+  }else{
+    // çıkarılan kesrin parçaları yukarı çıkar, büyük kesrin boyalı parçalarını siler
+    const src=geom($('svgB'),1,12,176,200), dst=geom($('svgA'),1,12,176,200);
+    $('svgB').innerHTML=strip({K:1,N,segs:[],al:true});
+    for(let k=0;k<cB;k++)fly.push({from:src(k,N),to:dst(cA-cB+k,N),col:'#8be3d5'});
+    S.final=()=>{$('svgA').innerHTML=strip({K:1,N,segs:[{v0:0,v1:a-b,fill:'#ffd766'},{v0:a-b,v1:a,fill:'url(#hat)'}],al:true,ticks:[[a-b,'#e5484d']]});
+      $('rowB').classList.add('done');$('labA').innerHTML='<span class="rlab">Kalan</span>'};
+  }
+  fly.forEach((f,i)=>{const d=document.createElement('div');d.className='fly';d.style.background=f.col;
+    Object.assign(d.style,{left:f.from.left+'px',top:f.from.top+'px',width:f.from.width+'px',height:f.from.height+'px'});
+    document.body.appendChild(d);f.el=d;
+    setTimeout(()=>Object.assign(d.style,{left:f.to.left+'px',top:f.to.top+'px',width:f.to.width+'px',height:f.to.height+'px'}),120+i*170)});
+  const total=120+fly.length*170+900;
+  setTimeout(()=>{
+    if(op==='−')fly.forEach(f=>f.el.classList.add('erase'));
+    setTimeout(()=>{fly.forEach(f=>f.el.remove());S.final();S.merging=false;S.merged=true;
+      $('status').className='status ok';$('status').textContent=op==='+'?'Tek modelde toplam: kaç parça boyalı?':'Silinen parçalar gitti: kaç parça kaldı?';
+      $('answer').classList.remove('hidden');},op==='−'?600:150);
+  },total);
+}
+$('mergeBtn').onclick=merge;
+document.querySelectorAll('.stp button').forEach(bt=>bt.onclick=()=>{if(!S||S.merging||S.merged)return;const k='N'+bt.dataset.r;S[k]=Math.max(1,Math.min(12,S[k]+(+bt.dataset.d)));draw()});
 // ---------- cevap ----------
 const ORDER=['n','d','w','tn','td'];
 $('keys').innerHTML=['1','2','3','4','5','6','7','8','9','0','⌫','→'].map(k=>`<button class="${k==='⌫'?'del':''}" data-k="${k}">${k}</button>`).join('');
@@ -234,7 +282,7 @@ $('check').onclick=()=>{
   }else{$('answer').classList.remove('shake');void $('answer').offsetWidth;$('answer').classList.add('shake')}
 };
 $('next').onclick=()=>{
-  $('msg').classList.remove('show');S=null;picked.forEach(i=>cards[i].el.classList.remove('open','second'));picked=[];
+  $('msg').classList.remove('show');document.querySelectorAll('.box').forEach(b=>b.classList.remove('ok','no'));document.querySelectorAll('.stp button').forEach(x=>x.disabled=false);S=null;picked.forEach(i=>cards[i].el.classList.remove('open','second'));picked=[];
   $('plus').classList.remove('sel');$('minus').classList.remove('sel');
   ['rowA','rowB','rowR'].forEach(r=>$(r).classList.add('hidden'));$('answer').classList.add('hidden');
   draw();drawAns();refreshOps();
